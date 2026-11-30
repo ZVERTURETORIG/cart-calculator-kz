@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101311">
+  <title>Корзина — расчёт суммы</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101311;
+      --surface: #191e1b;
+      --ink: #eef3ef;
+      --muted: #96a29b;
+      --line: #2b332e;
+      --accent: #82d6a5;
+      --accent-soft: #20372a;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font: inherit; }
+
+    .page {
+      width: min(100% - 40px, 920px);
+      margin: 0 auto;
+      padding: 56px 0 64px;
+    }
+
+    .heading { margin-bottom: 28px; }
+    .eyebrow {
+      margin: 0 0 9px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(29px, 5vw, 38px);
+      font-weight: 650;
+      letter-spacing: -.04em;
+    }
+    .subtitle { margin: 9px 0 0; color: var(--muted); font-size: 15px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(270px, .85fr);
+      align-items: start;
+      gap: 18px;
+    }
+
+    .card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 8px 28px rgb(0 0 0 / 16%);
+    }
+
+    .items-card { padding: 23px 24px 8px; }
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+    }
+    .product-list { margin-top: 8px; }
+    .product {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 20px;
+      min-height: 82px;
+      border-bottom: 1px solid var(--line);
+    }
+    .product:last-child { border-bottom: 0; }
+    .product-name { margin: 0; font-size: 15px; font-weight: 600; }
+    .unit-price { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+
+    .quantity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+    }
+    .quantity button {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 19px;
+      line-height: 1;
+    }
+    .quantity button:hover { background: var(--accent-soft); color: var(--accent); }
+    .quantity button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .quantity-value { min-width: 15px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .row-total { min-width: 92px; text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .empty-state {
+      display: none;
+      padding: 34px 0 38px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+    .empty-state.visible { display: block; }
+
+    .summary-card { padding: 23px; }
+    .discount-note {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 16px 0 22px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: #b2e7c4;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .discount-mark {
+      display: grid;
+      flex: 0 0 25px;
+      width: 25px;
+      height: 25px;
+      place-items: center;
+      border-radius: 8px;
+      background: #2d4d39;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 13px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .summary-line strong { color: var(--ink); font-weight: 550; font-variant-numeric: tabular-nums; }
+    .summary-line.discount strong { color: var(--accent); }
+    .divider { height: 1px; margin: 18px 0; background: var(--line); }
+    .total-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .total-label { font-size: 15px; font-weight: 650; }
+    .total-value { font-size: 25px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .total-caption { margin: 6px 0 0; color: var(--muted); font-size: 12px; text-align: right; }
+
+    .checks { margin-top: 20px; padding: 20px 22px; }
+    .checks-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .checks-hint { color: var(--muted); font-size: 12px; }
+    .check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+    .check {
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .check-label { margin: 0; color: var(--muted); font-size: 12px; }
+    .check-result { margin: 6px 0 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 680px) {
+      .page { width: min(100% - 28px, 480px); padding: 36px 0 44px; }
+      .layout { grid-template-columns: 1fr; }
+      .items-card, .summary-card { padding-right: 18px; padding-left: 18px; }
+      .product { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 12px 0; }
+      .row-total { grid-column: 1; grid-row: 2; min-width: 0; text-align: left; }
+      .quantity { grid-column: 2; grid-row: 1 / span 2; }
+      .check-grid { grid-template-columns: 1fr; }
+      .checks { padding: 18px; }
+      .check { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .check-result { margin: 0; text-align: right; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="heading">
+      <p class="eyebrow">Покупки</p>
+      <h1>Ваша корзина</h1>
+      <p class="subtitle">Измените количество — сумма пересчитается автоматически.</p>
+    </header>
+
+    <div class="layout">
+      <section class="card items-card" aria-labelledby="items-title">
+        <h2 class="section-title" id="items-title">Товары</h2>
+        <div class="product-list" id="product-list"></div>
+        <p class="empty-state" id="empty-state" aria-live="polite">Корзина пуста</p>
+      </section>
+
+      <aside class="card summary-card" aria-labelledby="summary-title">
+        <h2 class="section-title" id="summary-title">Итого</h2>
+        <div class="discount-note">
+          <span class="discount-mark">%</span>
+          <span>Скидка 10% при покупке от 5&nbsp;000 ₸</span>
+        </div>
+        <div class="summary-line">
+          <span>Сумма товаров</span>
+          <strong id="subtotal">0 ₸</strong>
+        </div>
+        <div class="summary-line discount">
+          <span>Скидка</span>
+          <strong id="discount">−0 ₸</strong>
+        </div>
+        <div class="divider"></div>
+        <div class="total-line">
+          <span class="total-label">К оплате</span>
+          <span class="total-value" id="total">0 ₸</span>
+        </div>
+        <p class="total-caption" id="total-caption">Сумма указана с учётом скидки</p>
+      </aside>
+    </div>
+
+    <section class="card checks" aria-labelledby="checks-title">
+      <div class="checks-heading">
+        <h2 class="section-title" id="checks-title">Проверка расчёта</h2>
+        <span class="checks-hint">Граница скидки</span>
+      </div>
+      <div class="check-grid" id="check-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    const cart = [
+      { name: "Клавиатура", price: 1200, quantity: 2 },
+      { name: "Мышка", price: 800, quantity: 2 },
+      { name: "Коврик", price: 500, quantity: 2 },
+    ];
+
+    const DISCOUNT_THRESHOLD = 5000;
+    const DISCOUNT_RATE = 0.1;
+    const money = new Intl.NumberFormat("ru-KZ", {
+      style: "currency",
+      currency: "KZT",
+      maximumFractionDigits: 0,
+    });
+
+    function getTotal(items) {
+      const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const discount = subtotal >= DISCOUNT_THRESHOLD ? subtotal * DISCOUNT_RATE : 0;
+      return { subtotal, discount, total: subtotal - discount };
+    }
+
+    function renderCart() {
+      const list = document.querySelector("#product-list");
+      const visibleItems = cart.filter((item) => item.quantity > 0);
+      list.replaceChildren();
+
+      visibleItems.forEach((item) => {
+        const index = cart.indexOf(item);
+        const row = document.createElement("article");
+        row.className = "product";
+
+        const details = document.createElement("div");
+        const name = document.createElement("p");
+        name.className = "product-name";
+        name.textContent = item.name;
+        const unitPrice = document.createElement("p");
+        unitPrice.className = "unit-price";
+        unitPrice.textContent = `${money.format(item.price)} за шт.`;
+        details.append(name, unitPrice);
+
+        const controls = document.createElement("div");
+        controls.className = "quantity";
+        controls.setAttribute("aria-label", `Количество: ${item.name}`);
+        const minus = document.createElement("button");
+        minus.type = "button";
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", `Уменьшить количество: ${item.name}`);
+        minus.addEventListener("click", () => changeQuantity(index, -1));
+        const quantity = document.createElement("span");
+        quantity.className = "quantity-value";
+        quantity.textContent = item.quantity;
+        quantity.setAttribute("aria-live", "polite");
+        const plus = document.createElement("button");
+        plus.type = "button";
+        plus.textContent = "+";
+        plus.setAttribute("aria-label", `Увеличить количество: ${item.name}`);
+        plus.addEventListener("click", () => changeQuantity(index, 1));
+        controls.append(minus, quantity, plus);
+
+        const rowTotal = document.createElement("div");
+        rowTotal.className = "row-total";
+        rowTotal.textContent = money.format(item.price * item.quantity);
+        row.append(details, controls, rowTotal);
+        list.append(row);
+      });
+
+      document.querySelector("#empty-state").classList.toggle("visible", visibleItems.length === 0);
+      const result = getTotal(cart);
+      document.querySelector("#subtotal").textContent = money.format(result.subtotal);
+      document.querySelector("#discount").textContent = `−${money.format(result.discount)}`;
+      document.querySelector("#total").textContent = money.format(result.total);
+      document.querySelector("#total-caption").textContent = result.discount
+        ? "Скидка 10% уже учтена"
+        : "Сумма указана с учётом скидки";
+    }
+
+    function changeQuantity(index, change) {
+      cart[index].quantity = Math.max(0, cart[index].quantity + change);
+      renderCart();
+    }
+
+    function renderChecks() {
+      const checks = [
+        { label: "Пустая корзина", total: getTotal([]).total },
+        { label: "Заказ на 4 999 ₸", total: getTotal([{ price: 4999, quantity: 1 }]).total },
+        { label: "Заказ на 5 000 ₸", total: getTotal([{ price: 5000, quantity: 1 }]).total },
+      ];
+      const grid = document.querySelector("#check-grid");
+      checks.forEach((check) => {
+        const card = document.createElement("div");
+        card.className = "check";
+        const label = document.createElement("p");
+        label.className = "check-label";
+        label.textContent = check.label;
+        const result = document.createElement("p");
+        result.className = "check-result";
+        result.textContent = money.format(check.total);
+        card.append(label, result);
+        grid.append(card);
+      });
+    }
+
+    renderChecks();
+    renderCart();
+  </script>
+</body>
+</html>
+
